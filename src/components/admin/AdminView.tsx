@@ -126,7 +126,7 @@ export const AdminView: React.FC = () => {
       vasilhamePrice: Number.isNaN(vasilhamePrice) ? 22 : vasilhamePrice,
       description: 'Produto adicionado pelo painel da loja.',
       badge: 'Novidade',
-      image: '/images/galao-ouro-branco.png',
+      image: '/images/galao-ouro-branco.jpg',
       accentColor: '#0086C9',
       active: true,
     });
