@@ -19,7 +19,7 @@ import { playOrderChime } from '../utils/sound';
 const STORAGE_KEYS = {
   products: 'dasj_products_v1',
   orders: 'dasj_orders_v1',
-  settings: 'dasj_settings_v1',
+  settings: 'dasj_settings_v2',
   customer: 'dasj_customer_v1',
   myOrderIds: 'dasj_my_order_ids_v1',
 };
