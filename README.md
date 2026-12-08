@@ -8,7 +8,7 @@ Next.js 16 + Supabase (Auth + Postgres com RLS). Hospedagem na Vercel.
 3. Authentication → Providers → Email: mantenha ligado.
    - Para testar rápido, desligue **Confirm email** (liga de novo antes de vender).
 4. Authentication → URL Configuration:
-   - Site URL: a URL do app (ex.: `https://disk-agua-sao-judas.vercel.app`).
+   - Site URL: a URL do app (ex.: `https://seu-dominio.vercel.app`).
    - Redirect URLs: adicione `https://SEU-DOMINIO/auth/confirm` (e `http://localhost:3000/auth/confirm`).
 5. (Opcional) Authentication → Email Templates → "Confirm signup": troque o link por
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/painel`.
