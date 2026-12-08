@@ -242,8 +242,10 @@ export default function LandingPage() {
             </div>
             <div className="flex flex-col items-center justify-center gap-3 bg-[#06266F] p-8 text-center text-white md:col-span-2">
               <p className="text-sm font-semibold text-sky-200">Depois do teste</p>
-              <p className="font-display text-2xl font-extrabold">Plano simples e fixo</p>
-              <p className="text-xs text-sky-200">Valor informado pelo nosso time ao final do teste.</p>
+              <p className="font-display text-4xl font-extrabold">
+                R$ 50<span className="text-base font-bold text-sky-200">/mês</span>
+              </p>
+              <p className="text-xs text-sky-200">Valor fixo, sem comissão por pedido e sem taxa escondida.</p>
               <CtaLink href="/cadastro" event="InitiateCheckout" className="mt-2 w-full rounded-2xl bg-white px-5 py-3.5 font-extrabold text-[#06266F] hover:bg-sky-50">
                 Criar minha loja grátis
               </CtaLink>
