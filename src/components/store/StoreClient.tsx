@@ -38,6 +38,18 @@ interface CartLine {
 interface Profile {
   name: string; phone: string; street: string; number: string; neighborhood: string; reference: string;
 }
+interface ConfirmedOrderSummary {
+  code: number;
+  token: string;
+  total: number;
+  items: CartLine[];
+  customer: Profile;
+  paymentMethod: PaymentMethod;
+  changeFor: number | null;
+  notes: string;
+  scheduledFor: string;
+}
+
 const EMPTY_PROFILE: Profile = { name: "", phone: "", street: "", number: "", neighborhood: "", reference: "" };
 
 const lineUnit = (l: CartLine) => l.price + (l.includeVasilhame ? l.vasilhame : 0);
@@ -67,6 +79,7 @@ export function StoreClient({ store, products }: { store: PublicStore; products:
   const [tab, setTab] = useState<"catalogo" | "pedidos">("catalogo");
   const [selected, setSelected] = useState<Product | null>(null);
   const [checkout, setCheckout] = useState(false);
+  const [confirmed, setConfirmed] = useState<ConfirmedOrderSummary | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [orders, setOrders] = useState<PublicOrder[]>([]);
 
@@ -190,7 +203,9 @@ export function StoreClient({ store, products }: { store: PublicStore; products:
             <section className="space-y-3">
               <div>
                 <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-[#0086C9]"><Droplets className="h-3.5 w-3.5" /> Cardápio</span>
-                <h2 className="font-display text-xl font-extrabold text-[#06266F]">Escolha sua água</h2>
+                <h2 className="font-display text-xl font-extrabold text-[#06266F]">
+                  {products.some((p) => Number(p.vasilhame_price) === 0) ? "Nossos produtos" : "Escolha sua água"}
+                </h2>
               </div>
               {products.length === 0 ? (
                 <p className="rounded-2xl bg-white p-6 text-center text-sm text-slate-500">Nenhum produto disponível no momento.</p>
@@ -198,17 +213,20 @@ export function StoreClient({ store, products }: { store: PublicStore; products:
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
                   {products.map((p) => {
                     const q = refillQty(p.id);
+                    const hasVasilhame = Number(p.vasilhame_price) > 0;
                     return (
                       <div key={p.id} className="flex flex-col overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-xs transition hover:shadow-md">
                         <button onClick={() => setSelected(p)} className="relative flex aspect-square items-center justify-center bg-[#F4F9FD] p-3">
                           {p.badge && <span className="absolute left-2.5 top-2.5 z-10 rounded-full border border-sky-100 bg-white/95 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#06266F]">{p.badge}</span>}
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={p.image_url} alt={`Galão ${p.name}`} className="h-full w-full object-contain" />
+                          <img src={p.image_url} alt={p.name} className="h-full w-full object-contain" />
                         </button>
                         <div className="flex flex-1 flex-col justify-between p-3.5">
                           <div onClick={() => setSelected(p)} className="cursor-pointer">
                             <h3 className="font-display text-base font-extrabold leading-tight text-[#06266F]">{p.name}</h3>
-                            <p className="mt-0.5 text-[11px] font-medium text-slate-500">{p.volume} · Recarga</p>
+                            <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+                              {p.volume}{hasVasilhame ? " · Recarga" : ""}
+                            </p>
                           </div>
                           <div className="mt-3 space-y-2">
                             <span className="font-display text-xl font-extrabold text-[#06266F]">{brl(p.price)}</span>
@@ -225,7 +243,9 @@ export function StoreClient({ store, products }: { store: PublicStore; products:
                                 <button onClick={() => change(p.id, false, 1)} className="flex h-7 w-8 items-center justify-center rounded-lg bg-[#06266F] text-white"><Plus className="h-3.5 w-3.5" /></button>
                               </div>
                             )}
-                            <button onClick={() => setSelected(p)} className="w-full py-0.5 text-center text-[11px] font-semibold text-sky-700 hover:text-[#06266F]">Precisa do vasilhame?</button>
+                            {hasVasilhame && (
+                              <button onClick={() => setSelected(p)} className="w-full py-0.5 text-center text-[11px] font-semibold text-sky-700 hover:text-[#06266F]">Precisa do vasilhame?</button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -302,13 +322,25 @@ export function StoreClient({ store, products }: { store: PublicStore; products:
           profile={profile}
           onChangeQty={change}
           onClose={() => setCheckout(false)}
-          onDone={(token, p) => {
-            setTokens((prev) => [token, ...prev].slice(0, 10));
+          onDone={(summary, p) => {
+            setTokens((prev) => [summary.token, ...prev].slice(0, 10));
             setProfile(p);
             setCart([]);
             setCheckout(false);
+            setConfirmed(summary);
+          }}
+        />
+      )}
+
+      {confirmed && (
+        <OrderConfirmedModal
+          store={store}
+          order={confirmed}
+          onToast={setToast}
+          onTrack={() => {
+            setConfirmed(null);
             setTab("pedidos");
-            setToast("Pedido enviado com sucesso!");
+            refresh();
           }}
         />
       )}
@@ -319,9 +351,10 @@ export function StoreClient({ store, products }: { store: PublicStore; products:
 function ProductSheet({ product: p, disabled, onClose, onConfirm }: {
   product: Product; disabled: boolean; onClose: () => void; onConfirm: (vas: boolean, qty: number) => void;
 }) {
+  const hasVasilhame = Number(p.vasilhame_price) > 0;
   const [vas, setVas] = useState(false);
   const [qty, setQty] = useState(1);
-  const total = (p.price + (vas ? p.vasilhame_price : 0)) * qty;
+  const total = (p.price + (hasVasilhame && vas ? p.vasilhame_price : 0)) * qty;
   const Opt = ({ on, icon: Icon, title, sub, price, click }: { on: boolean; icon: typeof RefreshCw; title: string; sub: string; price: number; click: () => void }) => (
     <button type="button" onClick={click} className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 p-3.5 text-left transition ${on ? "border-[#0099DB] bg-sky-50/70" : "border-slate-200 bg-white"}`}>
       <span className="flex items-start gap-3">
@@ -345,11 +378,15 @@ function ProductSheet({ product: p, disabled, onClose, onConfirm }: {
           <button onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-500"><X className="h-4 w-4" /></button>
         </div>
         <div className="space-y-4 overflow-y-auto p-5">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Como deseja receber?</p>
-          <div className="space-y-2.5">
-            <Opt on={!vas} icon={RefreshCw} title="Somente Recarga (Troca)" sub="Você entrega seu galão vazio" price={p.price} click={() => setVas(false)} />
-            <Opt on={vas} icon={PackagePlus} title="Galão Completo (Com Vasilhame)" sub={`Não tenho vasilhame (+ ${brl(p.vasilhame_price)})`} price={p.price + p.vasilhame_price} click={() => setVas(true)} />
-          </div>
+          {hasVasilhame && (
+            <>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Como deseja receber?</p>
+              <div className="space-y-2.5">
+                <Opt on={!vas} icon={RefreshCw} title="Somente Recarga (Troca)" sub="Você entrega seu galão vazio" price={p.price} click={() => setVas(false)} />
+                <Opt on={vas} icon={PackagePlus} title="Galão Completo (Com Vasilhame)" sub={`Não tenho vasilhame (+ ${brl(p.vasilhame_price)})`} price={p.price + p.vasilhame_price} click={() => setVas(true)} />
+              </div>
+            </>
+          )}
           <div className="flex items-center justify-between rounded-2xl border border-slate-200/70 bg-slate-50 p-3.5">
             <span className="text-sm font-bold text-[#06266F]">Quantidade</span>
             <div className="flex items-center gap-3">
@@ -360,7 +397,7 @@ function ProductSheet({ product: p, disabled, onClose, onConfirm }: {
           </div>
         </div>
         <div className="border-t border-slate-100 p-4">
-          <button disabled={disabled} onClick={() => onConfirm(vas, qty)} className="flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-[#06266F] to-[#0086C9] px-5 py-3.5 text-white shadow-lg disabled:opacity-50">
+          <button disabled={disabled} onClick={() => onConfirm(hasVasilhame && vas, qty)} className="flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-[#06266F] to-[#0086C9] px-5 py-3.5 text-white shadow-lg disabled:opacity-50">
             <span className="flex items-center gap-2 text-sm font-bold"><ShoppingBag className="h-4 w-4" /> Adicionar à sacola</span>
             <span className="font-display text-base font-extrabold">{brl(total)}</span>
           </button>
@@ -373,14 +410,13 @@ function ProductSheet({ product: p, disabled, onClose, onConfirm }: {
 function Checkout({ store, cart, profile, onChangeQty, onClose, onDone }: {
   store: PublicStore; cart: CartLine[]; profile: Profile;
   onChangeQty: (id: string, vas: boolean, d: number) => void;
-  onClose: () => void; onDone: (token: string, p: Profile) => void;
+  onClose: () => void; onDone: (summary: ConfirmedOrderSummary, p: Profile) => void;
 }) {
   const [form, setForm] = useState<Profile>(profile);
   const [payment, setPayment] = useState<PaymentMethod>("pix");
   const [changeFor, setChangeFor] = useState("");
   const [notes, setNotes] = useState("");
   const [consent, setConsent] = useState(false);
-  const [website, setWebsite] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -398,6 +434,7 @@ function Checkout({ store, cart, profile, onChangeQty, onClose, onDone }: {
     if (parsedChange !== null && (Number.isNaN(parsedChange) || parsedChange < total)) {
       return setError(`O valor para troco deve ser maior que o total (${brl(total)}).`);
     }
+    const scheduledFor = store.open ? "" : "Próximo turno de entrega";
     start(async () => {
       const res = await placeOrder({
         slug: store.slug,
@@ -406,12 +443,24 @@ function Checkout({ store, cart, profile, onChangeQty, onClose, onDone }: {
         paymentMethod: payment,
         changeFor: parsedChange,
         notes,
-        scheduledFor: store.open ? "" : "Próximo turno de entrega",
+        scheduledFor,
         consent: consent as true,
-        website,
       });
       if (!res.ok) return setError(res.error);
-      onDone(res.token, form);
+      onDone(
+        {
+          code: res.code,
+          token: res.token,
+          total: res.total,
+          items: [...cart],
+          customer: form,
+          paymentMethod: payment,
+          changeFor: parsedChange,
+          notes,
+          scheduledFor,
+        },
+        form
+      );
     });
   };
 
@@ -443,9 +492,11 @@ function Checkout({ store, cart, profile, onChangeQty, onClose, onDone }: {
                   <img src={l.image} alt={l.name} className="h-12 w-12 shrink-0 rounded-xl bg-[#F4F9FD] object-contain p-1" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-[#06266F]">{l.name}</p>
-                    <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${l.includeVasilhame ? "bg-amber-100 text-amber-800" : "bg-sky-50 text-sky-700"}`}>
-                      {l.includeVasilhame ? "Com vasilhame" : "Recarga (troca)"}
-                    </span>
+                    {l.vasilhame > 0 && (
+                      <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${l.includeVasilhame ? "bg-amber-100 text-amber-800" : "bg-sky-50 text-sky-700"}`}>
+                        {l.includeVasilhame ? "Com vasilhame" : "Recarga (troca)"}
+                      </span>
+                    )}
                     <p className="mt-1 text-xs font-extrabold text-[#06266F]">{brl(lineUnit(l) * l.quantity)}</p>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -500,9 +551,6 @@ function Checkout({ store, cart, profile, onChangeQty, onClose, onDone }: {
             )}
             <input className={input} placeholder="Observação (ex.: tocar interfone)" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={200} />
           </section>
-
-          {/* Honeypot anti-bot (invisível para pessoas) */}
-          <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" />
 
           <label className="flex items-start gap-2.5 text-xs text-slate-600">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required className="mt-0.5 h-4 w-4 rounded border-slate-300" />
@@ -593,7 +641,12 @@ function Tracker({ orders, store, onRepeat, onToast, onStart }: {
               <div className="space-y-2 rounded-2xl bg-slate-50 p-3.5 text-xs">
                 {o.items.map((it: OrderItem, i) => (
                   <div key={i} className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#06266F]">{it.quantity}x {it.name} <span className="font-normal text-slate-500">({it.include_vasilhame ? "com vasilhame" : "recarga"})</span></span>
+                    <span className="font-semibold text-[#06266F]">
+                      {it.quantity}x {it.name}
+                      {it.vasilhame_price > 0 && (
+                        <span className="font-normal text-slate-500"> ({it.include_vasilhame ? "com vasilhame" : "recarga"})</span>
+                      )}
+                    </span>
                     <span className="font-bold text-slate-700">{brl((it.unit_price + (it.include_vasilhame ? it.vasilhame_price : 0)) * it.quantity)}</span>
                   </div>
                 ))}
@@ -612,6 +665,154 @@ function Tracker({ orders, store, onRepeat, onToast, onStart }: {
           </article>
         );
       })}
+    </div>
+  );
+}
+
+function OrderConfirmedModal({ store, order, onToast, onTrack }: {
+  store: PublicStore;
+  order: ConfirmedOrderSummary;
+  onToast: (m: string) => void;
+  onTrack: () => void;
+}) {
+  const [copiedPix, setCopiedPix] = useState(false);
+
+  const summaryText = useMemo(() => {
+    const itemLines = order.items.map((l) => {
+      const tag = l.vasilhame > 0 ? (l.includeVasilhame ? " (com vasilhame)" : " (recarga)") : "";
+      return `• ${l.quantity}x ${l.name}${tag} — ${brl(lineUnit(l) * l.quantity)}`;
+    });
+    const payLine =
+      order.paymentMethod === "dinheiro" && order.changeFor
+        ? `${PAYMENT_LABELS[order.paymentMethod]} (Troco para ${brl(order.changeFor)})`
+        : PAYMENT_LABELS[order.paymentMethod];
+    return [
+      `✅ *PEDIDO #${order.code} CONFIRMADO — ${store.name}*`,
+      "",
+      ...itemLines,
+      "",
+      store.deliveryFee > 0 ? `Entrega: ${brl(store.deliveryFee)}` : "Entrega: Grátis",
+      `*Total: ${brl(order.total)}*`,
+      `Pagamento: ${payLine}`,
+      ...(order.scheduledFor ? [`Agendamento: ${order.scheduledFor}`] : []),
+      "",
+      `Cliente: ${order.customer.name}`,
+      `Endereço: ${order.customer.street}, nº ${order.customer.number} — ${order.customer.neighborhood}`,
+      ...(order.customer.reference ? [`Referência: ${order.customer.reference}`] : []),
+      ...(order.notes ? [`Obs.: ${order.notes}`] : []),
+    ].join("\n");
+  }, [order, store]);
+
+  return (
+    <div className="animate-fade fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-xs sm:items-center sm:p-4">
+      <div className="animate-sheet flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-md sm:rounded-3xl">
+        <div className="bg-gradient-to-br from-emerald-600 to-emerald-500 px-6 py-5 text-center text-white">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white/20">
+            <CheckCircle2 className="h-7 w-7 text-white" />
+          </div>
+          <h2 className="mt-2 font-display text-xl font-extrabold">Pedido #{order.code} confirmado!</h2>
+          <p className="mt-0.5 text-xs text-emerald-50">
+            Recebemos seu pedido em {store.name}. Previsão: {store.estimatedMinutes}.
+          </p>
+        </div>
+
+        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          <div className="space-y-2 rounded-2xl border border-sky-100 bg-[#F7FBFF] p-4 text-xs">
+            <p className="font-extrabold uppercase tracking-wider text-slate-500">Resumo do pedido</p>
+            {order.items.map((l, i) => (
+              <div key={i} className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-[#06266F]">
+                  {l.quantity}x {l.name}
+                  {l.vasilhame > 0 && (
+                    <span className="font-normal text-slate-500"> ({l.includeVasilhame ? "com vasilhame" : "recarga"})</span>
+                  )}
+                </span>
+                <span className="font-bold text-slate-700">{brl(lineUnit(l) * l.quantity)}</span>
+              </div>
+            ))}
+            <div className="border-t border-sky-100 pt-2 flex items-center justify-between">
+              <span className="text-slate-500">Entrega</span>
+              <span className="font-bold text-emerald-700">{store.deliveryFee === 0 ? "Grátis" : brl(store.deliveryFee)}</span>
+            </div>
+            <div className="flex items-center justify-between text-sm font-extrabold text-[#06266F]">
+              <span>Total</span>
+              <span>{brl(order.total)}</span>
+            </div>
+          </div>
+
+          <div className="space-y-1 rounded-2xl border border-slate-100 bg-slate-50 p-3.5 text-xs text-slate-600">
+            <p className="font-bold text-[#06266F]">{order.customer.name} · {order.customer.phone}</p>
+            <p>{order.customer.street}, nº {order.customer.number} — {order.customer.neighborhood}</p>
+            {order.customer.reference && <p className="text-slate-500">Ref.: {order.customer.reference}</p>}
+            <p className="pt-1 font-semibold text-slate-700">
+              Pagamento: {PAYMENT_LABELS[order.paymentMethod]}
+              {order.changeFor ? ` (troco p/ ${brl(order.changeFor)})` : ""}
+            </p>
+          </div>
+
+          {order.paymentMethod === "pix" && store.pixKey && (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-3.5">
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-sky-800">
+                  Chave Pix{store.pixRecipient ? ` (${store.pixRecipient})` : ""}
+                </p>
+                <p className="mt-0.5 truncate font-mono text-sm font-bold text-[#06266F]">{store.pixKey}</p>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(store.pixKey);
+                    setCopiedPix(true);
+                    onToast("Chave Pix copiada!");
+                    setTimeout(() => setCopiedPix(false), 2500);
+                  } catch {
+                    onToast(`Chave Pix: ${store.pixKey}`);
+                  }
+                }}
+                className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#06266F] px-3 py-2 text-xs font-bold text-white"
+              >
+                {copiedPix ? <><Check className="h-3.5 w-3.5" /> Copiado</> : <><Copy className="h-3.5 w-3.5" /> Copiar</>}
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(summaryText.replace(/\*/g, ""));
+                  onToast("Resumo copiado!");
+                } catch {
+                  onToast("Não foi possível copiar.");
+                }
+              }}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-[#06266F] hover:bg-slate-50"
+            >
+              <Copy className="h-4 w-4" /> Copiar resumo
+            </button>
+            <a
+              href={`https://wa.me/${store.whatsapp}?text=${encodeURIComponent(summaryText)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
+            >
+              <MessageCircle className="h-4 w-4" /> Enviar no Zap
+            </a>
+          </div>
+        </div>
+
+        <div className="border-t border-slate-100 p-4">
+          <button
+            type="button"
+            onClick={onTrack}
+            className="w-full rounded-2xl bg-[#06266F] py-3.5 text-sm font-extrabold text-white hover:bg-[#0B3C96]"
+          >
+            Acompanhar meu pedido
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -255,9 +255,25 @@ export function PanelClient({ initial }: { initial: { store: Store; products: Pr
 
 const inputCls = "w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#0099DB] focus:outline-none focus:ring-2 focus:ring-sky-100";
 
+const PRODUCT_IMAGES = [
+  { label: "Galão Azul", url: "/images/galao-ouro-branco.jpg" },
+  { label: "Galão Cristal", url: "/images/galao-dona-mana.jpg" },
+  { label: "Bebida / Cerveja", url: "/images/prod-bebida.svg" },
+  { label: "Gás P13", url: "/images/prod-gas.svg" },
+  { label: "Fardo / Água", url: "/images/prod-fardo.svg" },
+];
+
 function CatalogTab({ products, setProducts, onToast }: { products: Product[]; setProducts: (p: Product[]) => void; onToast: (m: string) => void }) {
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({ name: "", volume: "20 Litros", price: "", vas: "22" });
+  const [draft, setDraft] = useState({
+    name: "",
+    volume: "20 Litros",
+    price: "",
+    vas: "22",
+    hasVasilhame: true,
+    imageUrl: "/images/galao-ouro-branco.jpg",
+    description: "",
+  });
   const [pending, start] = useTransition();
 
   const reload = async () => {
@@ -268,25 +284,89 @@ function CatalogTab({ products, setProducts, onToast }: { products: Product[]; s
   const create = (e: React.FormEvent) => {
     e.preventDefault();
     start(async () => {
-      const r = await saveProduct(null, { name: draft.name, volume: draft.volume, price: parseFloat(draft.price.replace(",", ".")), vasilhamePrice: parseFloat(draft.vas.replace(",", ".")) || 0, active: true });
+      const r = await saveProduct(null, {
+        name: draft.name,
+        volume: draft.volume,
+        price: parseFloat(draft.price.replace(",", ".")),
+        vasilhamePrice: draft.hasVasilhame ? parseFloat(draft.vas.replace(",", ".")) || 0 : 0,
+        description: draft.description,
+        imageUrl: draft.imageUrl,
+        active: true,
+      });
       if (!r.ok) return onToast(r.error);
-      onToast("Produto adicionado!"); setAdding(false); setDraft({ name: "", volume: "20 Litros", price: "", vas: "22" }); reload();
+      onToast("Produto adicionado!");
+      setAdding(false);
+      setDraft({
+        name: "",
+        volume: "20 Litros",
+        price: "",
+        vas: "22",
+        hasVasilhame: true,
+        imageUrl: "/images/galao-ouro-branco.jpg",
+        description: "",
+      });
+      reload();
     });
   };
 
   return (
     <section className="animate-fade space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="font-display text-lg font-extrabold text-[#06266F]">Produtos & Tabela de Preços</h2><p className="text-xs text-slate-500">Alterações aparecem na hora para seus clientes.</p></div>
+        <div><h2 className="font-display text-lg font-extrabold text-[#06266F]">Produtos & Tabela de Preços</h2><p className="text-xs text-slate-500">Cadastre águas, gás, bebidas, gelo ou qualquer mercadoria. Aparece na hora na loja.</p></div>
         <button onClick={() => setAdding((v) => !v)} className="flex items-center gap-1.5 rounded-xl bg-[#06266F] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#0086C9]"><Plus className="h-4 w-4" /> Novo produto</button>
       </div>
       {adding && (
-        <form onSubmit={create} className="space-y-3 rounded-3xl border-2 border-sky-200 bg-white p-5">
+        <form onSubmit={create} className="space-y-4 rounded-3xl border-2 border-sky-200 bg-white p-5">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setDraft({ ...draft, hasVasilhame: true, volume: "20 Litros", imageUrl: "/images/galao-ouro-branco.jpg" })}
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold ${draft.hasVasilhame ? "bg-[#06266F] text-white" : "bg-slate-100 text-slate-600"}`}
+            >
+              Com vasilhame retornável (Água / Gás)
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraft({ ...draft, hasVasilhame: false, volume: "Unidade", vas: "0", imageUrl: "/images/prod-bebida.svg" })}
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold ${!draft.hasVasilhame ? "bg-[#06266F] text-white" : "bg-slate-100 text-slate-600"}`}
+            >
+              Sem vasilhame (Bebida / Fardo / Gelo)
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-            <input className={`${inputCls} sm:col-span-2`} required placeholder="Nome (ex.: Indaiá, Gás P13)" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-            <input className={inputCls} placeholder="Tamanho" value={draft.volume} onChange={(e) => setDraft({ ...draft, volume: e.target.value })} />
+            <input className={`${inputCls} sm:col-span-2`} required placeholder={draft.hasVasilhame ? "Nome (ex.: Indaiá, Gás P13)" : "Nome (ex.: Heineken 600ml, Fardo Água)"} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+            <input className={inputCls} placeholder={draft.hasVasilhame ? "Tamanho (ex.: 20 Litros)" : "Unidade (ex.: Caixa 12x, 350ml)"} value={draft.volume} onChange={(e) => setDraft({ ...draft, volume: e.target.value })} />
             <input className={inputCls} required type="number" step="0.5" min="0" placeholder="Preço R$" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
           </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            {draft.hasVasilhame && (
+              <input className={inputCls} type="number" step="1" min="0" placeholder="Valor do vasilhame R$" value={draft.vas} onChange={(e) => setDraft({ ...draft, vas: e.target.value })} />
+            )}
+            <input className={`${inputCls} ${draft.hasVasilhame ? "sm:col-span-3" : "sm:col-span-4"}`} placeholder="Descrição curta (opcional, ex.: Gelada, pronta para entrega)" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} maxLength={200} />
+          </div>
+
+          <div>
+            <p className="mb-2 text-xs font-bold text-slate-600">Imagem do card</p>
+            <div className="flex flex-wrap gap-2">
+              {PRODUCT_IMAGES.map((img) => (
+                <button
+                  key={img.url}
+                  type="button"
+                  onClick={() => setDraft({ ...draft, imageUrl: img.url })}
+                  className={`flex items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 text-xs font-bold transition ${
+                    draft.imageUrl === img.url ? "border-[#0099DB] bg-sky-50 text-[#06266F]" : "border-slate-200 bg-white text-slate-600"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img.url} alt={img.label} className="h-7 w-7 rounded-lg bg-[#F4F9FD] object-contain" />
+                  <span>{img.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setAdding(false)} className="rounded-xl px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100">Cancelar</button>
             <button disabled={pending} className="flex items-center gap-1.5 rounded-xl bg-[#0086C9] px-4 py-2 text-xs font-bold text-white">{pending && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Salvar</button>
@@ -305,6 +385,7 @@ function ProductCard({ p, onToast, onChanged }: { p: Product; onToast: (m: strin
   const [vas, setVas] = useState(String(p.vasilhame_price));
   const [pending, start] = useTransition();
   const dirty = parseFloat(price) !== Number(p.price) || parseFloat(vas) !== Number(p.vasilhame_price);
+  const hasVasilhame = Number(p.vasilhame_price) > 0;
 
   const save = (patch: Partial<{ active: boolean }> = {}) =>
     start(async () => {
@@ -326,8 +407,8 @@ function ProductCard({ p, onToast, onChanged }: { p: Product; onToast: (m: strin
           <button disabled={pending} onClick={() => save({ active: !p.active })} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${p.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}`}>{p.active ? "Ativo" : "Pausado"}</button>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-[10px] font-bold uppercase text-slate-500">Recarga (R$)<input type="number" step="0.5" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className={`${inputCls} mt-0.5 font-bold text-[#06266F]`} /></label>
-          <label className="text-[10px] font-bold uppercase text-slate-500">+ Vasilhame (R$)<input type="number" step="1" min="0" value={vas} onChange={(e) => setVas(e.target.value)} className={`${inputCls} mt-0.5 font-bold`} /></label>
+          <label className="text-[10px] font-bold uppercase text-slate-500">{hasVasilhame ? "Recarga (R$)" : "Preço (R$)"}<input type="number" step="0.5" min="0" value={price} onChange={(e) => setPrice(e.target.value)} className={`${inputCls} mt-0.5 font-bold text-[#06266F]`} /></label>
+          <label className="text-[10px] font-bold uppercase text-slate-500">+ Vasilhame (0 = não usa)<input type="number" step="1" min="0" value={vas} onChange={(e) => setVas(e.target.value)} className={`${inputCls} mt-0.5 font-bold`} /></label>
         </div>
         <div className="flex items-center justify-between">
           <button onClick={async () => { if (confirm(`Excluir ${p.name}?`)) { const r = await deleteProduct(p.id); onToast(r.ok ? "Produto excluído." : r.error); if (r.ok) onChanged(); } }} className="flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:underline"><Trash2 className="h-3.5 w-3.5" /> Excluir</button>

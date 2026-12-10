@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <rect width="360" height="360" fill="#F4F9FD"/>
+  <ellipse cx="180" cy="300" rx="86" ry="14" fill="#06266F" opacity="0.1"/>
+  <!-- Handle collar -->
+  <path d="M132 108 C132 82 228 82 228 108 L220 132 H140 Z" fill="#0284C7"/>
+  <rect x="152" y="96" width="56" height="18" rx="9" fill="#F4F9FD"/>
+  <rect x="172" y="76" width="16" height="24" rx="4" fill="#F59E0B"/>
+  <!-- Cylinder body -->
+  <rect x="108" y="126" width="144" height="156" rx="46" fill="#0099DB"/>
+  <rect x="108" y="196" width="144" height="10" fill="#0369A1" opacity="0.35"/>
+  <path d="M128 154 C128 142 140 138 146 138" stroke="#BAE6FD" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.7"/>
+  <!-- Base ring -->
+  <rect x="122" y="274" width="116" height="20" rx="8" fill="#06266F"/>
+  <!-- Flame / P13 badge -->
+  <circle cx="180" cy="214" r="24" fill="#FFFFFF" opacity="0.92"/>
+  <path d="M180 198 C189 208 193 216 189 224 C186 229 174 229 171 224 C167 216 171 208 180 198 Z" fill="#F59E0B"/>
+</svg>
