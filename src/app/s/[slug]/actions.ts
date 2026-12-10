@@ -24,8 +24,6 @@ export async function placeOrder(input: OrderInput): Promise<PlaceOrderResult> {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos.", fieldErrors };
   }
   const v = parsed.data;
-  if (v.website) return { ok: false, error: "Não foi possível enviar o pedido." }; // honeypot
-
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("create_order", {
     p_slug: v.slug,

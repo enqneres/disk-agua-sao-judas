@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <rect width="360" height="360" fill="#F4F9FD"/>
+  <ellipse cx="180" cy="296" rx="92" ry="14" fill="#06266F" opacity="0.1"/>
+  <!-- Bottle -->
+  <rect x="116" y="138" width="64" height="148" rx="16" fill="#06266F"/>
+  <path d="M134 72 H162 L166 112 C174 120 180 130 180 144 H116 C116 130 122 120 130 112 Z" fill="#0B3C96"/>
+  <rect x="132" y="60" width="32" height="14" rx="4" fill="#F59E0B"/>
+  <rect x="120" y="168" width="56" height="58" rx="6" fill="#FFFFFF"/>
+  <rect x="128" y="180" width="40" height="10" rx="5" fill="#F59E0B"/>
+  <rect x="134" y="198" width="28" height="6" rx="3" fill="#06266F" opacity="0.35"/>
+  <!-- Can -->
+  <rect x="192" y="164" width="62" height="122" rx="12" fill="#0099DB"/>
+  <rect x="196" y="158" width="54" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="192" y="194" width="62" height="46" fill="#FFFFFF" opacity="0.92"/>
+  <circle cx="223" cy="217" r="13" fill="#06266F"/>
+  <circle cx="223" cy="217" r="7" fill="#38BDF8"/>
+  <!-- Ice cubes -->
+  <rect x="92" y="258" width="28" height="28" rx="7" transform="rotate(-12 106 272)" fill="#BAE6FD" stroke="#7DD3FC" stroke-width="2"/>
+  <rect x="242" y="262" width="26" height="26" rx="6" transform="rotate(14 255 275)" fill="#BAE6FD" stroke="#7DD3FC" stroke-width="2"/>
+</svg>

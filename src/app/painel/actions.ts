@@ -59,7 +59,7 @@ export async function setOrderStatus(orderId: string, status: OrderStatus): Prom
 
 export async function saveProduct(
   id: string | null,
-  input: { name: string; volume: string; price: number; vasilhamePrice: number; description?: string; badge?: string | null; active: boolean }
+  input: { name: string; volume: string; price: number; vasilhamePrice: number; description?: string; badge?: string | null; imageUrl?: string; active: boolean }
 ): Promise<Result> {
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Confira os campos do produto." };
@@ -69,6 +69,7 @@ export async function saveProduct(
   const row = {
     name: v.name, volume: v.volume, price: v.price, vasilhame_price: v.vasilhamePrice,
     description: v.description, badge: v.badge || null, active: v.active,
+    ...(v.imageUrl ? { image_url: v.imageUrl } : {}),
   };
   const q = id
     ? ctx.supabase.from("products").update(row).eq("id", id).eq("store_id", ctx.storeId)

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <rect width="360" height="360" fill="#F4F9FD"/>
+  <ellipse cx="180" cy="296" rx="102" ry="14" fill="#06266F" opacity="0.1"/>
+  <!-- Bottles in pack -->
+  <g fill="#38BDF8" stroke="#0284C7" stroke-width="2">
+    <rect x="96" y="112" width="48" height="162" rx="14"/>
+    <rect x="156" y="112" width="48" height="162" rx="14"/>
+    <rect x="216" y="112" width="48" height="162" rx="14"/>
+  </g>
+  <!-- Caps -->
+  <g fill="#06266F">
+    <rect x="108" y="96" width="24" height="16" rx="4"/>
+    <rect x="168" y="96" width="24" height="16" rx="4"/>
+    <rect x="228" y="96" width="24" height="16" rx="4"/>
+  </g>
+  <!-- Shrink wrap band -->
+  <rect x="86" y="168" width="188" height="82" rx="12" fill="#06266F" opacity="0.86"/>
+  <rect x="112" y="192" width="136" height="14" rx="7" fill="#FFFFFF" opacity="0.9"/>
+  <rect x="136" y="216" width="88" height="10" rx="5" fill="#38BDF8" opacity="0.85"/>
+</svg>

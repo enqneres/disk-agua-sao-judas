@@ -14,8 +14,13 @@ export const slugSchema = z
 
 const phoneDigits = z
   .string()
-  .transform((v) => v.replace(/\D/g, ""))
-  .refine((v) => v.length >= 10 && v.length <= 13, "Telefone inválido (com DDD).");
+  .transform((v) => {
+    let d = v.replace(/\D/g, "");
+    if (d.startsWith("55") && d.length >= 12) d = d.slice(2);
+    if (d.startsWith("0") && d.length >= 11) d = d.slice(1);
+    return d;
+  })
+  .refine((v) => v.length === 10 || v.length === 11, "Telefone inválido. Informe DDD + número (ex.: 86 99999-9999).");
 
 export const signupSchema = z.object({
   ownerName: z.string().trim().min(2, "Informe seu nome.").max(80),
@@ -60,7 +65,6 @@ export const orderSchema = z.object({
   notes: z.string().trim().max(200).optional().default(""),
   scheduledFor: z.string().trim().max(60).optional().default(""),
   consent: z.literal(true, { error: "Aceite a Política de Privacidade para continuar." }),
-  website: z.string().max(0).optional(), // honeypot anti-bot
 });
 
 export type OrderInput = z.input<typeof orderSchema>;
@@ -72,6 +76,11 @@ export const productSchema = z.object({
   vasilhamePrice: z.number().min(0).max(10000),
   description: z.string().trim().max(200).default(""),
   badge: z.string().trim().max(24).nullable().default(null),
+  imageUrl: z
+    .string()
+    .trim()
+    .regex(/^\/images\/[a-z0-9-]+\.(jpg|png|svg)$/)
+    .optional(),
   active: z.boolean().default(true),
 });
 
